@@ -262,8 +262,10 @@
   var offerEndsAt = Date.parse("2027-01-01T00:00:00+01:00");
   if (Date.now() >= offerEndsAt) return;
 
-  var offerRow = document.getElementById("akce-human-regenerator");
-  if (offerRow) offerRow.hidden = false;
+  var offerElements = document.querySelectorAll(".price-hero-offer, #akce-human-regenerator");
+  offerElements.forEach(function (element) {
+    element.hidden = false;
+  });
 
   if (/^\/dekujeme(?:\.html)?\/?$/.test(window.location.pathname)) return;
 
@@ -302,7 +304,9 @@
   offerPoster.addEventListener("load", function () {
     if (Date.now() >= offerEndsAt) {
       offerDialog.remove();
-      if (offerRow) offerRow.hidden = true;
+      offerElements.forEach(function (element) {
+        element.hidden = true;
+      });
       return;
     }
 
