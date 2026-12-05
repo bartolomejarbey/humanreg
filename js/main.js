@@ -257,4 +257,67 @@
       }
     });
   }
+
+  /* --- Prosincová akce Human Regenerator --- */
+  var offerEndsAt = Date.parse("2027-01-01T00:00:00+01:00");
+  if (Date.now() >= offerEndsAt) return;
+
+  var offerRow = document.getElementById("akce-human-regenerator");
+  if (offerRow) offerRow.hidden = false;
+
+  if (/^\/dekujeme(?:\.html)?\/?$/.test(window.location.pathname)) return;
+
+  var offerSessionKey = "refreshstudio:offer:2026-12";
+  try {
+    if (sessionStorage.getItem(offerSessionKey)) return;
+  } catch (error) {
+    // Prohlížeč může úložiště v soukromém režimu blokovat.
+  }
+
+  var offerDialog = document.createElement("dialog");
+  if (typeof offerDialog.showModal !== "function") return;
+  offerDialog.className = "offer-dialog";
+  offerDialog.setAttribute("aria-label", "Akce Human Regenerator");
+  offerDialog.setAttribute("data-i18n-aria", "offer.label");
+  offerDialog.innerHTML = `
+    <button class="offer-dialog__close" type="button" aria-label="Zavřít nabídku" data-i18n-aria="offer.close" autofocus>×</button>
+    <img class="offer-dialog__poster" width="1088" height="1344" alt="Akce Human Regenerator: 10 procedur za 25 000 Kč do 31. 12. 2026" data-i18n-alt="offer.poster">
+    <a class="offer-dialog__link" href="/cenik#akce-human-regenerator" data-i18n="offer.link">Zobrazit nabídku v ceníku</a>
+  `;
+
+  var offerPoster = offerDialog.querySelector("img");
+  offerDialog.querySelector("button").addEventListener("click", function () {
+    offerDialog.close();
+  });
+  offerDialog.querySelector("a").addEventListener("click", function () {
+    offerDialog.close();
+  });
+  offerDialog.addEventListener("click", function (event) {
+    if (event.target === offerDialog) offerDialog.close();
+  });
+  offerDialog.addEventListener("close", function () {
+    offerDialog.remove();
+  });
+
+  offerPoster.addEventListener("load", function () {
+    if (Date.now() >= offerEndsAt) {
+      offerDialog.remove();
+      if (offerRow) offerRow.hidden = true;
+      return;
+    }
+
+    offerDialog.showModal();
+    try {
+      sessionStorage.setItem(offerSessionKey, "1");
+    } catch (error) {
+      // Plakát je použitelný i bez uloženého stavu.
+    }
+  }, { once: true });
+
+  offerPoster.addEventListener("error", function () {
+    offerDialog.remove();
+  }, { once: true });
+
+  document.body.appendChild(offerDialog);
+  offerPoster.src = "/images/promo/human-regenerator-akce-2026-12.webp";
 })();

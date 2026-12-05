@@ -87,6 +87,102 @@ body::after {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* --- Prosincová akce Human Regenerator --- */
+html:has(.offer-dialog[open]) {
+  overflow: hidden;
+}
+
+.offer-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(27rem, calc(100vw - 2rem), calc((100vh - 5.5rem) * 0.81));
+  width: min(27rem, calc(100vw - 2rem), calc((100dvh - 5.5rem) * 0.81));
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--charcoal);
+  color: var(--white);
+  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.38);
+}
+
+.offer-dialog[open] {
+  animation: offer-enter 280ms ease-out;
+}
+
+.offer-dialog::backdrop {
+  background-color: rgba(14, 14, 14, 0.78);
+  animation: offer-backdrop-enter 220ms ease-out;
+}
+
+.offer-dialog__poster {
+  width: 100%;
+}
+
+.offer-dialog__close {
+  position: absolute;
+  inset: 0.5rem 0.5rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--charcoal);
+  color: var(--white);
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.offer-dialog__link {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--lime);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.offer-dialog__link:hover,
+.offer-dialog__link:focus-visible {
+  background: var(--lime-light);
+  color: var(--text);
+}
+
+.offer-dialog__close:focus-visible,
+.offer-dialog__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+@keyframes offer-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes offer-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-dialog[open],
+  .offer-dialog::backdrop {
+    animation: none;
+  }
+}
+
 img {
   max-width: 100%;
   height: auto;

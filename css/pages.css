@@ -573,6 +573,26 @@
   color: var(--lime-dark);
 }
 
+.price-table .price-table__offer {
+  background-color: rgba(160, 200, 20, 0.12);
+  scroll-margin-top: calc(var(--nav-height) + 1.5rem);
+}
+
+.price-table__offer[hidden] {
+  display: none;
+}
+
+.price-table__offer .price-table__name,
+.price-table__offer .price-table__price {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.price-table__offer .price-table__duration {
+  color: var(--text-body);
+  white-space: normal;
+}
+
 .price-note {
   font-size: 0.875rem;
   color: var(--text-secondary);
@@ -1453,6 +1473,12 @@
     font-weight: 700;
     color: var(--lime-dark);
     text-align: left;
+  }
+  .price-table__offer .price-table__duration {
+    text-align: left;
+  }
+  .price-table .price-table__offer {
+    padding-inline: 0.5rem;
   }
   .price-section--featured {
     padding: 2rem 1.25rem;
