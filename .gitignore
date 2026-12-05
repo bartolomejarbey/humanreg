@@ -25,6 +25,7 @@ package-lock.json
 
 # Vercel CLI local cache
 .vercel/
+.env*
 
 # Stray shell-expansion artifacts
 shots${f}.png

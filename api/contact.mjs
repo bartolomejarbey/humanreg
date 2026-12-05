@@ -1,0 +1,124 @@
+import { createHash } from 'node:crypto';
+
+const recipient = 'sarka@refreshstudio.cz';
+const maxBodyBytes = 48_000;
+const services = new Map([
+  ['human-regenerator', 'Human Regenerator'],
+  ['ems-kegel-chair', 'EMS Kegel Chair'],
+  ['masaze', 'Masáže'],
+  ['darkovy-poukaz', 'Dárkový poukaz'],
+  ['jine', 'Jiné / chci poradit'],
+]);
+
+function errorPage(status, message) {
+  return new Response(
+    `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kontaktní formulář – Refresh Studio</title><main><h1>Zprávu se nepodařilo odeslat</h1><p>${message}</p><p><a href="/kontakt">Zpět na kontakt</a></p></main></html>`,
+    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
+  );
+}
+
+function thankYou(markLead = false) {
+  const headers = new Headers({ Location: '/dekujeme', 'Cache-Control': 'no-store' });
+  if (markLead) headers.set('Set-Cookie', 'rs_ads_lead=1; Max-Age=90; Path=/dekujeme; Secure; SameSite=Lax');
+  return new Response(null, {
+    status: 303,
+    headers,
+  });
+}
+
+function unavailable() {
+  return errorPage(503, 'Zkuste to prosím za chvíli nebo nám napište na sarka@refreshstudio.cz.');
+}
+
+export async function POST(request) {
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) {
+    return errorPage(403, 'Otevřete formulář přímo na webu Refresh Studia.');
+  }
+
+  const contentType = request.headers.get('content-type')?.split(';')[0].trim();
+  if (contentType !== 'application/x-www-form-urlencoded') {
+    return errorPage(415, 'Odešlete zprávu prosím z kontaktního formuláře.');
+  }
+
+  if (Number(request.headers.get('content-length')) > maxBodyBytes) {
+    return errorPage(413, 'Zkraťte prosím svou zprávu.');
+  }
+
+  let body;
+  try {
+    body = await request.text();
+  } catch {
+    return errorPage(400, 'Zkontrolujte prosím vyplněné údaje a zkuste to znovu.');
+  }
+  if (Buffer.byteLength(body) > maxBodyBytes) {
+    return errorPage(413, 'Zkraťte prosím svou zprávu.');
+  }
+
+  const fields = new URLSearchParams(body);
+  if (fields.get('_gotcha')) return thankYou();
+
+  const name = (fields.get('name') || '').trim();
+  const phone = (fields.get('phone') || '').trim();
+  const email = (fields.get('email') || '').trim();
+  const service = (fields.get('service') || '').trim();
+  const message = (fields.get('message') || '').trim();
+  if (
+    !name || name.length > 120 || /[\r\n]/.test(name) ||
+    !phone || phone.length > 40 || /[\r\n]/.test(phone) ||
+    email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ||
+    (service && !services.has(service)) || message.length > 3000
+  ) {
+    return errorPage(400, 'Zkontrolujte prosím jméno, telefon, e-mail a vybranou službu.');
+  }
+
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!apiKey || !from) {
+    console.error('Contact email configuration missing');
+    return unavailable();
+  }
+
+  const payload = {
+    from,
+    to: [recipient],
+    reply_to: email,
+    subject: 'Nová poptávka z webu Refresh Studio',
+    text: [
+      'Někdo vyplnil kontaktní formulář na webu Refresh Studio.',
+      '',
+      `Jméno: ${name}`,
+      `Telefon: ${phone}`,
+      `E-mail: ${email}`,
+      `Služba: ${services.get(service) || 'Neuvedena'}`,
+      '',
+      'Zpráva:',
+      message || 'Bez zprávy.',
+    ].join('\n'),
+  };
+  const serialized = JSON.stringify(payload);
+  const interval = Math.floor(Date.now() / (5 * 60 * 1000));
+  const digest = createHash('sha256').update(serialized).digest('hex');
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `refreshstudio-contact/${interval}/${digest}`,
+      },
+      body: serialized,
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) {
+      console.error('Contact email rejected by Resend', response.status);
+      return unavailable();
+    }
+  } catch {
+    console.error('Contact email could not reach Resend');
+    return unavailable();
+  }
+
+  return thankYou(/(?:^|;\s*)rs_ads_consent=v1-yes(?:;|$)/.test(request.headers.get('cookie') || ''));
+}
