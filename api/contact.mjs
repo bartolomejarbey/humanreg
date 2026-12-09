@@ -56,7 +56,9 @@ export async function POST(request) {
   }
 
   const fields = new URLSearchParams(body);
-  if (fields.get('_gotcha')) return thankYou();
+  if (fields.get('_gotcha')) {
+    return errorPage(422, 'Obnovte prosím kontaktní stránku a zkuste zprávu odeslat znovu. Můžete nám také napsat na sarka@refreshstudio.cz.');
+  }
 
   const name = (fields.get('name') || '').trim();
   const phone = (fields.get('phone') || '').trim();
