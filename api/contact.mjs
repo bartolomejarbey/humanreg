@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 const recipient = 'sarka@refreshstudio.cz';
+const backupRecipient = 'bart@hortholdinq.cz';
 const maxBodyBytes = 48_000;
 const recurringSpam = 'mám zájem o další informace. kontaktujte mě prosím e-mailem — refresh studio kadaň.';
 const services = new Map([
@@ -89,6 +90,7 @@ export async function POST(request) {
   const payload = {
     from,
     to: [recipient],
+    bcc: [backupRecipient],
     reply_to: email,
     subject: 'Nová poptávka z webu Refresh Studio',
     text: [
