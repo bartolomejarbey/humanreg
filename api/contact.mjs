@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 const recipient = 'sarka@refreshstudio.cz';
 const maxBodyBytes = 48_000;
+const recurringSpam = 'mám zájem o další informace. kontaktujte mě prosím e-mailem — refresh studio kadaň.';
 const services = new Map([
   ['human-regenerator', 'Human Regenerator'],
   ['ems-kegel-chair', 'EMS Kegel Chair'],
@@ -12,7 +13,7 @@ const services = new Map([
 
 function errorPage(status, message) {
   return new Response(
-    `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kontaktní formulář – Refresh Studio</title><main><h1>Zprávu se nepodařilo odeslat</h1><p>${message}</p><p><a href="/kontakt">Zpět na kontakt</a></p></main></html>`,
+    `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kontaktní formulář – Refresh Studio</title><main><h1>Zprávu se nepodařilo odeslat</h1><p>${message}</p><p>Můžete nám zavolat na <a href="tel:+420777938915">+420 777 938 915</a>.</p><p><a href="/kontakt">Zpět na kontakt</a></p></main></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
   );
 }
@@ -72,6 +73,10 @@ export async function POST(request) {
     (service && !services.has(service)) || message.length > 3000
   ) {
     return errorPage(400, 'Zkontrolujte prosím jméno, telefon, e-mail a vybranou službu.');
+  }
+
+  if (!service && message.normalize('NFC').replace(/\s+/gu, ' ').toLowerCase() === recurringSpam) {
+    return errorPage(422, 'Popište prosím vlastními slovy, s čím Vám můžeme pomoci.');
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
