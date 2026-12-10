@@ -265,6 +265,7 @@
             <form class="contact-form" action="/api/contact" method="POST">
               <!-- Pole pro zachycení jednoduchých spamových robotů. -->
               <input type="hidden" name="_gotcha" value="">
+              <input type="hidden" name="submission_id" value="">
               <div class="form-group">
                 <label for="name" data-i18n="kon.form.name">Jméno a příjmení</label>
                 <input type="text" id="name" name="name" autocomplete="name" data-i18n-ph="kon.form.name_ph" placeholder="Vaše jméno" maxlength="120" required>
@@ -388,6 +389,14 @@
     </a>
   </div>
 
+  <script>
+    const contactForm = document.querySelector('.contact-form');
+    contactForm.addEventListener('submit', function () {
+      if (typeof window.crypto?.randomUUID === 'function') {
+        contactForm.elements.submission_id.value = window.crypto.randomUUID();
+      }
+    });
+  </script>
   <script src="js/main.js?v=20261205-1"></script>
   <script src="js/i18n.js?v=20261205-1"></script>
   <script src="/js/meta-contact.js?v=2" data-pixel-id="767592216252936" defer></script>

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 const recipient = 'sarka@refreshstudio.cz';
 const backupRecipient = 'bart@hortholdinq.cz';
@@ -105,9 +105,10 @@ export async function POST(request) {
       message || 'Bez zprávy.',
     ].join('\n'),
   };
-  const serialized = JSON.stringify(payload);
-  const interval = Math.floor(Date.now() / (5 * 60 * 1000));
-  const digest = createHash('sha256').update(serialized).digest('hex');
+  const submittedId = fields.get('submission_id') || '';
+  const submissionId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(submittedId)
+    ? submittedId.toLowerCase()
+    : randomUUID();
 
   try {
     const response = await fetch('https://api.resend.com/emails', {
@@ -115,9 +116,9 @@ export async function POST(request) {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `refreshstudio-contact/${interval}/${digest}`,
+        'Idempotency-Key': `refreshstudio-contact/${submissionId}`,
       },
-      body: serialized,
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) {
